@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Al-Suwaydi (2505) — Chicken Consumption, PMIX &amp; Waste Calculator</title>
+  <style>
+    /* Reset & Base Tokens - 100% Offline, No External Dependencies */
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #253349;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --border-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --rose: #f43f5e;
+      --rose-light: #fb7185;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    /* Hide number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Utility Classes */
+    .hidden { display: none !important; }
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    /* ================= PIN LOCK SCREEN ================= */
+    #pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at top, #1e293b 0%, #0b1120 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .pin-logo {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--amber), #d97706);
+      color: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .pin-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .pin-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+
+    .pin-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      min-height: 54px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--text-dim);
+      background: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--amber);
+      border-color: var(--amber-light);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+      transform: scale(1.1);
+    }
+
+    .pin-error-msg {
+      color: var(--rose-light);
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .key-btn {
+      height: 58px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key-btn:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .key-btn.key-action {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .btn-unlock {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #042f2e;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .pin-hint {
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* ================= HEADER ================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .header-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--amber), #d97706);
+      color: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .btn-pill:hover { background: var(--bg-card-hover); }
+    .btn-pill.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-pill.emerald { background: var(--emerald); border-color: var(--emerald); color: #042f2e; }
+    .btn-pill.amber { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.4); color: var(--amber-light); }
+    .btn-pill.rose { background: var(--rose-bg); border-color: rgba(244, 63, 94, 0.4); color: var(--rose-light); }
+
+    /* ================= MAIN LAYOUT ================= */
+    main {
+      padding: 18px 0 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (min-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card.accent-amber { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--bg-card)); }
+    .kpi-card.accent-emerald { border-color: rgba(16, 185, 129, 0.45); background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), var(--bg-card)); }
+    .kpi-card.accent-rose { border-color: rgba(244, 63, 94, 0.45); background: linear-gradient(180deg, rgba(244, 63, 94, 0.08), var(--bg-card)); }
+
+    .kpi-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 6px;
+      line-height: 1.1;
+    }
+
+    .kpi-unit {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-sub {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* Section Card */
+    .section-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #0b1120;
+    }
+
+    .section-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .yield-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber-light);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 640px;
+    }
+
+    thead th {
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    tfoot td {
+      background: rgba(16, 185, 129, 0.1);
+      border-top: 2px solid rgba(16, 185, 129, 0.35);
+      padding: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-amber { color: var(--amber-light); }
+    .text-emerald { color: var(--emerald-light); }
+    .text-rose { color: var(--rose-light); }
+    .text-muted { color: var(--text-muted); }
+    .font-bold { font-weight: 700; }
+
+    /* Stepper Controls */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover { background: var(--bg-card-hover); }
+
+    .step-input {
+      width: 54px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--amber-light);
+      outline: none;
+    }
+
+    /* Share Progress Bar */
+    .share-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+    }
+
+    .share-track {
+      flex: 1;
+      height: 7px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .share-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--emerald));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    /* Bottom 2-Column Grid */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 960px) {
+      .two-col-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .panel-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .input-box.waste-box {
+      border-color: rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .num-field {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      padding: 0 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: right;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .num-field:focus {
+      border-color: var(--amber);
+    }
+
+    .unit-tag {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 24px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .stock-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      height: 44px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 10000;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      padding: 10px 0 24px;
+    }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      #pin-overlay, .no-print, #toast, .modal-backdrop { display: none !important; }
+      .section-card, .kpi-card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #000 !important;
+        break-inside: avoid;
+      }
+      .kpi-label, .kpi-sub, .section-subtitle, thead th, .text-muted { color: #334155 !important; }
+      .text-amber, .text-emerald, .text-rose { color: #000 !important; }
+      .step-input { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= PIN LOCK SCREEN OVERLAY ================= -->
+  <div id="pin-overlay" role="dialog" aria-modal="true" aria-label="PIN Lock Screen">
+    <div class="pin-card" id="pin-card">
+      <div class="pin-logo">🍗</div>
+      <h2 class="pin-title">Al-Suwaydi (2505)</h2>
+      <p class="pin-subtitle">Enter Supervisor PIN to unlock calculator</p>
+
+      <div class="pin-display" id="pin-display" aria-label="PIN dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <div class="pin-error-msg" id="pin-error"></div>
+
+      <div class="pin-keypad">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn key-action" data-key="clear">CLR</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn key-action" data-key="back">⌫</button>
+      </div>
+
+      <button type="button" class="btn-unlock" id="btn-unlock">Unlock App</button>
+      <p class="pin-hint">Default PIN: 2505 • Auto-locks when tab closes</p>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast">✅ Done</div>
+
+  <!-- ================= CHANGE PIN MODAL ================= -->
+  <div id="modal-change-pin" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">Change Supervisor PIN</h3>
+      <p class="modal-desc">Enter your current PIN and choose a new 4-digit PIN.</p>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label class="input-label" for="cp-current">Current PIN</label>
+          <input id="cp-current" type="password" inputmode="numeric" maxlength="4" class="num-field" style="text-align:center; letter-spacing:0.3em;" placeholder="••••" />
+        </div>
+        <div>
+          <label class="input-label" for="cp-new">New 4-Digit PIN</label>
+          <input id="cp-new" type="password" inputmode="numeric" maxlength="4" class="num-field" style="text-align:center; letter-spacing:0.3em;" placeholder="••••" />
+        </div>
+        <div>
+          <label class="input-label" for="cp-confirm">Confirm New PIN</label>
+          <input id="cp-confirm" type="password" inputmode="numeric" maxlength="4" class="num-field" style="text-align:center; letter-spacing:0.3em;" placeholder="••••" />
+        </div>
+      </div>
+
+      <div class="pin-error-msg" id="cp-error" style="margin-top:8px; text-align:center;"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cp-cancel" style="background:var(--bg-card); color:var(--text-main); border:1px solid var(--border);">Cancel</button>
+        <button type="button" id="btn-cp-save" style="background:var(--amber); color:#0b1120;">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RESET CONFIRM MODAL ================= -->
+  <div id="modal-reset" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">Reset Today's Data?</h3>
+      <p class="modal-desc">This will clear all cone counts, PMIX quantities, waste entries, and opening stock to <strong>0</strong>. Your saved PIN will not change.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-reset-cancel" style="background:var(--bg-card); color:var(--text-main); border:1px solid var(--border);">Cancel</button>
+        <button type="button" id="btn-reset-confirm" style="background:var(--rose); color:#fff;">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOP HEADER ================= -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">🍗</div>
+        <div>
+          <h1 class="brand-title">Al-Suwaydi (2505) — Chicken Calculator</h1>
+          <p class="brand-meta"><span id="live-date"></span> • Offline Shift Dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-actions no-print">
+        <button type="button" class="btn-pill emerald" id="btn-copy">📋 Copy Report</button>
+        <button type="button" class="btn-pill primary" id="btn-print">🖨 Print</button>
+        <button type="button" class="btn-pill amber" id="btn-open-cp">🔑 Change PIN</button>
+        <button type="button" class="btn-pill rose" id="btn-open-reset">↺ Reset Today's Data</button>
+        <button type="button" class="btn-pill" id="btn-lock">🔒 Lock App</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="container">
+
+    <!-- Live KPI Cards -->
+    <section class="kpi-grid" aria-label="Live KPI Summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Raw Prepared</span>
+        <div class="kpi-value"><span id="kpi-raw-prep">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub">Cones weight total</span>
+      </div>
+
+      <div class="kpi-card accent-amber">
+        <span class="kpi-label">Total Cooked Produced</span>
+        <div class="kpi-value text-amber"><span id="kpi-cooked-prod">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub">Yield: <strong id="kpi-yield-pct" class="text-amber">56.0%</strong></span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Total Cooked Used</span>
+        <div class="kpi-value"><span id="kpi-cooked-used">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub"><span id="kpi-sales-items">0</span> items sold</span>
+      </div>
+
+      <div class="kpi-card accent-emerald" id="kpi-rem-cooked-card">
+        <span class="kpi-label">Remaining Cooked</span>
+        <div class="kpi-value text-emerald" id="kpi-rem-cooked-val"><span id="kpi-rem-cooked">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub">After sales &amp; waste</span>
+      </div>
+
+      <div class="kpi-card accent-emerald" id="kpi-rem-raw-card">
+        <span class="kpi-label">Remaining Raw</span>
+        <div class="kpi-value text-emerald" id="kpi-rem-raw-val"><span id="kpi-rem-raw">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub">Equiv. raw balance</span>
+      </div>
+
+      <div class="kpi-card accent-rose">
+        <span class="kpi-label">Total Waste (Equiv. Raw)</span>
+        <div class="kpi-value text-rose"><span id="kpi-waste-raw">0.00</span> <span class="kpi-unit">kg</span></div>
+        <span class="kpi-sub">Cooked + Raw waste</span>
+      </div>
+    </section>
+
+    <!-- Section 1: Raw Chicken Cones Prepared -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">
+            <span class="step-badge" style="background:var(--amber);">1</span>
+            Raw Chicken Cones Prepared
+          </h2>
+          <p class="section-subtitle">Adjust cones prepared using +/- steppers or type directly. Yield % updates dynamically.</p>
+        </div>
+        <span class="yield-badge">Live Yield: <span id="badge-yield">56.0%</span></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cone Size</th>
+              <th class="text-right">Raw / Cone</th>
+              <th class="text-right">Cooked / Cone</th>
+              <th class="text-right">Yield %</th>
+              <th class="text-center">Cones Prepared (Qty)</th>
+              <th class="text-right">Total Raw (kg)</th>
+              <th class="text-right">Total Cooked (kg)</th>
+            </tr>
+          </thead>
+          <tbody id="cones-tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">TOTAL PRODUCTION</td>
+              <td class="text-center" id="cones-total-qty">0</td>
+              <td class="text-right" id="cones-total-raw">0.00 kg</td>
+              <td class="text-right text-amber" id="cones-total-cooked">0.00 kg</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: Daily PMIX Sales & Chicken Usage Calculator -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">
+            <span class="step-badge" style="background:var(--blue); color:#fff;">2</span>
+            Daily PMIX Sales &amp; Chicken Usage Calculator
+          </h2>
+          <p class="section-subtitle">Enter sold quantities from your PMIX report. Chicken-only calculations exclude fries and bread.</p>
+        </div>
+        <span class="yield-badge" style="background:var(--blue-bg); color:#93c5fd; border-color:rgba(59,130,246,0.35);">9 Menu Items</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Menu Item</th>
+              <th class="text-right">Cooked / pc</th>
+              <th class="text-center">Items Sold (Qty)</th>
+              <th class="text-right">Cooked (g)</th>
+              <th class="text-right">Cooked (kg)</th>
+              <th class="text-right">Equiv. Raw (kg)</th>
+              <th>Share (%)</th>
+            </tr>
+          </thead>
+          <tbody id="pmix-tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">TOTAL SALES USAGE</td>
+              <td class="text-center" id="pmix-total-qty">0</td>
+              <td class="text-right" id="pmix-total-g">0 g</td>
+              <td class="text-right text-amber" id="pmix-total-kg">0.00 kg</td>
+              <td class="text-right" id="pmix-total-raw">0.00 kg</td>
+              <td class="text-right text-emerald" id="pmix-total-pct">100.0%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Waste Tracking & Inventory Control -->
+    <div class="two-col-grid">
+
+      <!-- Section 3: Separate Chicken Waste Tracking -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <span class="step-badge" style="background:var(--rose); color:#fff;">3</span>
+              Separate Chicken Waste Tracking
+            </h2>
+            <p class="section-subtitle">Log waste in grams. Converted automatically to kg &amp; Equiv. Raw.</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="input-box waste-box">
+            <label class="input-label" for="input-waste-cooked" style="color:var(--rose-light);">Cooked Chicken Waste (grams)</label>
+            <div class="input-row">
+              <input id="input-waste-cooked" type="number" min="0" step="10" value="0" class="num-field" />
+              <span class="unit-tag" style="color:var(--rose-light);">g</span>
+            </div>
+            <div class="meta-row">
+              <span>Cooked kg: <strong id="disp-waste-cooked-kg">0.00 kg</strong></span>
+              <span>Equiv. Raw: <strong id="disp-waste-cooked-raw" class="text-rose">0.00 kg</strong></span>
+            </div>
+          </div>
+
+          <div class="input-box waste-box">
+            <label class="input-label" for="input-waste-raw" style="color:var(--rose-light);">Raw Chicken Waste (grams)</label>
+            <div class="input-row">
+              <input id="input-waste-raw" type="number" min="0" step="10" value="0" class="num-field" />
+              <span class="unit-tag" style="color:var(--rose-light);">g</span>
+            </div>
+            <div class="meta-row">
+              <span>Raw kg: <strong id="disp-waste-raw-kg">0.00 kg</strong></span>
+              <span>Total Waste (Raw Eq.): <strong id="disp-waste-total-raw" class="text-rose">0.00 kg</strong></span>
+            </div>
+          </div>
+
+          <div class="input-box">
+            <span class="input-label">Opening Stock (Carryover)</span>
+            <div class="stock-grid">
+              <div>
+                <label class="input-label" for="input-open-raw" style="text-transform:none; font-weight:600;">Opening Raw (kg)</label>
+                <input id="input-open-raw" type="number" min="0" step="0.1" value="0" class="num-field" />
+              </div>
+              <div>
+                <label class="input-label" for="input-open-cooked" style="text-transform:none; font-weight:600;">Opening Cooked (kg)</label>
+                <input id="input-open-cooked" type="number" min="0" step="0.1" value="0" class="num-field" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Inventory Control & Reconciliation Board -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <span class="step-badge" style="background:var(--emerald);">4</span>
+              Inventory Control &amp; Reconciliation Board
+            </h2>
+            <p class="section-subtitle">Opening + Prepared − Sales Usage − Waste = Remaining Balance</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table style="min-width: 420px;">
+            <thead>
+              <tr>
+                <th>Reconciliation Line</th>
+                <th class="text-right">Raw Chicken (kg)</th>
+                <th class="text-right">Cooked Chicken (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Opening Stock (Carryover)</td>
+                <td class="text-right font-bold" id="rec-open-raw">0.00 kg</td>
+                <td class="text-right font-bold" id="rec-open-cooked">0.00 kg</td>
+              </tr>
+              <tr>
+                <td class="text-amber font-bold">+ Prepared / Produced Today</td>
+                <td class="text-right font-bold text-amber" id="rec-prep-raw">0.00 kg</td>
+                <td class="text-right font-bold text-amber" id="rec-prep-cooked">0.00 kg</td>
+              </tr>
+              <tr style="background:rgba(255,255,255,0.03);">
+                <td class="font-bold">= Total Available</td>
+                <td class="text-right font-bold" id="rec-avail-raw">0.00 kg</td>
+                <td class="text-right font-bold" id="rec-avail-cooked">0.00 kg</td>
+              </tr>
+              <tr>
+                <td class="text-muted">− Used by PMIX Sales</td>
+                <td class="text-right font-bold" id="rec-sales-raw">0.00 kg</td>
+                <td class="text-right font-bold" id="rec-sales-cooked">0.00 kg</td>
+              </tr>
+              <tr>
+                <td class="text-rose font-bold">− Waste Recorded</td>
+                <td class="text-right font-bold text-rose" id="rec-waste-raw">0.00 kg</td>
+                <td class="text-right font-bold text-rose" id="rec-waste-cooked">0.00 kg</td>
+              </tr>
+            </tbody>
+            <tfoot id="rec-bal-foot">
+              <tr>
+                <td>REMAINING BALANCE</td>
+                <td class="text-right text-emerald" id="rec-bal-raw">0.00 kg</td>
+                <td class="text-right text-emerald" id="rec-bal-cooked">0.00 kg</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div style="padding: 14px 16px; font-size: 0.74rem; color: var(--text-muted); border-top: 1px solid var(--border-subtle);">
+          <strong>Formula Note:</strong> Cooked chicken sales and cooked waste are converted to Raw Equivalent using the live <strong>Overall Yield %</strong> of your prepared cones (defaults to <strong>56.0%</strong> when 0 cones are entered). All data is saved automatically on this device.
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="container no-print">
+    Al-Suwaydi (2505) — Chicken Consumption, PMIX &amp; Waste Calculator • Works 100% Offline
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY_DATA = 'alsuwaydi_2505_chicken_data_v2';
+      const STORAGE_KEY_PIN = 'alsuwaydi_2505_pin_v2';
+      const SESSION_KEY_UNLOCK = 'alsuwaydi_2505_unlocked_v2';
+      const DEFAULT_PIN = '2505';
+      const FALLBACK_YIELD = 0.56;
+
+      const CONES_CONFIG = [
+        { id: 'c10', name: '10 kg Cone', rawKg: 10.0, cookedKg: 5.5, defaultQty: 2 },
+        { id: 'c25', name: '25 kg Cone', rawKg: 25.0, cookedKg: 14.2, defaultQty: 1 },
+        { id: 'c40', name: '40 kg Cone', rawKg: 40.0, cookedKg: 23.2, defaultQty: 0 }
+      ];
+
+      const PMIX_CONFIG = [
+        { id: 'shawerma', name: 'Shawerma CK', gPerPc: 60, defaultQty: 97 },
+        { id: 'saroukh', name: 'Saroukh', gPerPc: 100, defaultQty: 47 },
+        { id: 'arabi', name: 'Arabi', gPerPc: 100, defaultQty: 25 },
+        { id: 'muhamasa', name: 'Muhamasa CK', gPerPc: 60, defaultQty: 81 },
+        { id: 'x12_sw', name: 'x12 SW CK', gPerPc: 720, defaultQty: 0 },
+        { id: 'x12_muh', name: 'x12 Muhamasa CK', gPerPc: 720, defaultQty: 0 },
+        { id: 'mix_dzn', name: 'Mix Muhamsa DZN', gPerPc: 720, defaultQty: 1 },
+        { id: 'dbl_arabi', name: 'Double Arabi', gPerPc: 200, defaultQty: 1 },
+        { id: 'loaded_fries', name: 'Loaded Fries (Chicken Only)', gPerPc: 80, defaultQty: 7 }
+      ];
+
+      let pinEntry = '';
+      let state = getDefaultState();
+
+      function getDefaultState() {
+        const cones = {};
+        CONES_CONFIG.forEach(c => { cones[c.id] = c.defaultQty; });
+        const pmix = {};
+        PMIX_CONFIG.forEach(p => { pmix[p.id] = p.defaultQty; });
+        return {
+          cones,
+          pmix,
+          wasteCookedG: 0,
+          wasteRawG: 0,
+          openRawKg: 0,
+          openCookedKg: 0
+        };
+      }
+
+      function getZeroState() {
+        const cones = {};
+        CONES_CONFIG.forEach(c => { cones[c.id] = 0; });
+        const pmix = {};
+        PMIX_CONFIG.forEach(p => { pmix[p.id] = 0; });
+        return {
+          cones,
+          pmix,
+          wasteCookedG: 0,
+          wasteRawG: 0,
+          openRawKg: 0,
+          openCookedKg: 0
+        };
+      }
+
+      function getStoredPin() {
+        try {
+          return localStorage.getItem(STORAGE_KEY_PIN) || DEFAULT_PIN;
+        } catch (e) {
+          return DEFAULT_PIN;
+        }
+      }
+
+      function setStoredPin(newPin) {
+        try {
+          localStorage.setItem(STORAGE_KEY_PIN, newPin);
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_DATA);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign(getDefaultState(), parsed);
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+      }
+
+      /* ================= PIN LOCK LOGIC ================= */
+      const pinOverlay = document.getElementById('pin-overlay');
+      const pinCard = document.getElementById('pin-card');
+      const pinDots = document.querySelectorAll('#pin-display .pin-dot');
+      const pinError = document.getElementById('pin-error');
+
+      function updatePinDots() {
+        pinDots.forEach((dot, idx) => {
+          dot.classList.toggle('filled', idx < pinEntry.length);
+        });
+      }
+
+      function checkPin() {
+        if (pinEntry === getStoredPin()) {
+          try { sessionStorage.setItem(SESSION_KEY_UNLOCK, '1'); } catch (e) {}
+          pinOverlay.classList.add('hidden');
+          pinEntry = '';
+          pinError.textContent = '';
+          updatePinDots();
+        } else {
+          pinError.textContent = 'Incorrect PIN. Please try again.';
+          pinCard.classList.remove('shake');
+          void pinCard.offsetWidth;
+          pinCard.classList.add('shake');
+          pinEntry = '';
+          updatePinDots();
+        }
+      }
+
+      function lockApp() {
+        try { sessionStorage.removeItem(SESSION_KEY_UNLOCK); } catch (e) {}
+        pinEntry = '';
+        pinError.textContent = '';
+        updatePinDots();
+        pinOverlay.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.pin-keypad .key-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-key');
+          pinError.textContent = '';
+          if (key === 'clear') {
+            pinEntry = '';
+          } else if (key === 'back') {
+            pinEntry = pinEntry.slice(0, -1);
+          } else if (pinEntry.length < 4) {
+            pinEntry += key;
+          }
+          updatePinDots();
+        });
+      });
+
+      document.getElementById('btn-unlock').addEventListener('click', checkPin);
+      document.getElementById('btn-lock').addEventListener('click', lockApp);
+
+      /* Change PIN Modal */
+      const modalCp = document.getElementById('modal-change-pin');
+      const cpError = document.getElementById('cp-error');
+
+      document.getElementById('btn-open-cp').addEventListener('click', () => {
+        document.getElementById('cp-current').value = '';
+        document.getElementById('cp-new').value = '';
+        document.getElementById('cp-confirm').value = '';
+        cpError.textContent = '';
+        modalCp.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-cp-cancel').addEventListener('click', () => {
+        modalCp.classList.add('hidden');
+      });
+
+      document.getElementById('btn-cp-save').addEventListener('click', () => {
+        const cur = document.getElementById('cp-current').value.trim();
+        const nw = document.getElementById('cp-new').value.trim();
+        const cf = document.getElementById('cp-confirm').value.trim();
+
+        if (cur !== getStoredPin()) {
+          cpError.textContent = 'Current PIN is incorrect.';
+          return;
+        }
+        if (!/^\d{4}$/.test(nw)) {
+          cpError.textContent = 'New PIN must be exactly 4 digits.';
+          return;
+        }
+        if (nw !== cf) {
+          cpError.textContent = 'New PIN and confirmation do not match.';
+          return;
+        }
+        setStoredPin(nw);
+        modalCp.classList.add('hidden');
+        showToast('🔑 Supervisor PIN updated!');
+      });
+
+      /* Reset Modal */
+      const modalReset = document.getElementById('modal-reset');
+      document.getElementById('btn-open-reset').addEventListener('click', () => {
+        modalReset.classList.remove('hidden');
+      });
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+        modalReset.classList.add('hidden');
+      });
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+        state = getZeroState();
+        saveState();
+        syncInputsFromState();
+        calculateAll();
+        modalReset.classList.add('hidden');
+        showToast('↺ Today\'s data reset to zero');
+      });
+
+      /* ================= RENDER & CALCULATE ================= */
+      function renderTables() {
+        const conesTbody = document.getElementById('cones-tbody');
+        conesTbody.innerHTML = CONES_CONFIG.map(c => {
+          const yPct = ((c.cookedKg / c.rawKg) * 100).toFixed(1);
+          return `
+            <tr>
+              <td class="font-bold">${c.name}</td>
+              <td class="text-right text-muted">${c.rawKg.toFixed(1)} kg</td>
+              <td class="text-right text-muted">${c.cookedKg.toFixed(1)} kg</td>
+              <td class="text-right text-amber font-bold">${yPct}%</td>
+              <td class="text-center">
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-type="cone" data-id="${c.id}" data-delta="-1">−</button>
+                  <input type="number" min="0" step="1" class="step-input" id="cone-in-${c.id}" data-type="cone" data-id="${c.id}" value="${state.cones[c.id]}" />
+                  <button type="button" class="step-btn" data-type="cone" data-id="${c.id}" data-delta="1">+</button>
+                </div>
+              </td>
+              <td class="text-right font-bold" id="cone-raw-${c.id}">0.00 kg</td>
+              <td class="text-right font-bold text-amber" id="cone-cooked-${c.id}">0.00 kg</td>
+            </tr>
+          `;
+        }).join('');
+
+        const pmixTbody = document.getElementById('pmix-tbody');
+        pmixTbody.innerHTML = PMIX_CONFIG.map(p => `
+          <tr>
+            <td class="font-bold">${p.name}</td>
+            <td class="text-right text-muted">${p.gPerPc} g</td>
+            <td class="text-center">
+              <div class="stepper">
+                <button type="button" class="step-btn" data-type="pmix" data-id="${p.id}" data-delta="-1">−</button>
+                <input type="number" min="0" step="1" class="step-input" id="pmix-in-${p.id}" data-type="pmix" data-id="${p.id}" value="${state.pmix[p.id]}" />
+                <button type="button" class="step-btn" data-type="pmix" data-id="${p.id}" data-delta="1">+</button>
+              </div>
+            </td>
+            <td class="text-right text-muted" id="pmix-g-${p.id}">0 g</td>
+            <td class="text-right font-bold text-amber" id="pmix-kg-${p.id}">0.00 kg</td>
+            <td class="text-right font-bold" id="pmix-raw-${p.id}">0.00 kg</td>
+            <td>
+              <div class="share-wrap">
+                <div class="share-track"><div class="share-fill" id="pmix-bar-${p.id}" style="width:0%"></div></div>
+                <span id="pmix-pct-${p.id}" style="font-size:0.74rem; font-weight:700; min-width:42px; text-align:right;">0.0%</span>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        // Bind stepper clicks
+        document.querySelectorAll('.step-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.getAttribute('data-type');
+            const id = btn.getAttribute('data-id');
+            const delta = parseInt(btn.getAttribute('data-delta'), 10);
+            if (type === 'cone') {
+              state.cones[id] = Math.max(0, (parseInt(state.cones[id], 10) || 0) + delta);
+              document.getElementById(`cone-in-${id}`).value = state.cones[id];
+            } else {
+              state.pmix[id] = Math.max(0, (parseInt(state.pmix[id], 10) || 0) + delta);
+              document.getElementById(`pmix-in-${id}`).value = state.pmix[id];
+            }
+            saveState();
+            calculateAll();
+          });
+        });
+
+        // Bind stepper inputs
+        document.querySelectorAll('.step-input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const type = inp.getAttribute('data-type');
+            const id = inp.getAttribute('data-id');
+            const val = Math.max(0, parseInt(inp.value, 10) || 0);
+            if (type === 'cone') state.cones[id] = val;
+            else state.pmix[id] = val;
+            saveState();
+            calculateAll();
+          });
+        });
+      }
+
+      function syncInputsFromState() {
+        CONES_CONFIG.forEach(c => {
+          const el = document.getElementById(`cone-in-${c.id}`);
+          if (el) el.value = state.cones[c.id];
+        });
+        PMIX_CONFIG.forEach(p => {
+          const el = document.getElementById(`pmix-in-${p.id}`);
+          if (el) el.value = state.pmix[p.id];
+        });
+        document.getElementById('input-waste-cooked').value = state.wasteCookedG;
+        document.getElementById('input-waste-raw').value = state.wasteRawG;
+        document.getElementById('input-open-raw').value = state.openRawKg;
+        document.getElementById('input-open-cooked').value = state.openCookedKg;
+      }
+
+      function calculateAll() {
+        // 1. Cones
+        let totalConeQty = 0;
+        let totalRawPrep = 0;
+        let totalCookedPrep = 0;
+
+        CONES_CONFIG.forEach(c => {
+          const qty = Math.max(0, Number(state.cones[c.id]) || 0);
+          const r = qty * c.rawKg;
+          const ck = qty * c.cookedKg;
+          totalConeQty += qty;
+          totalRawPrep += r;
+          totalCookedPrep += ck;
+          document.getElementById(`cone-raw-${c.id}`).textContent = `${r.toFixed(2)} kg`;
+          document.getElementById(`cone-cooked-${c.id}`).textContent = `${ck.toFixed(2)} kg`;
+        });
+
+        const overallYield = totalRawPrep > 0 ? (totalCookedPrep / totalRawPrep) : FALLBACK_YIELD;
+        const yieldPctStr = `${(overallYield * 100).toFixed(1)}%`;
+
+        document.getElementById('cones-total-qty').textContent = totalConeQty;
+        document.getElementById('cones-total-raw').textContent = `${totalRawPrep.toFixed(2)} kg`;
+        document.getElementById('cones-total-cooked').textContent = `${totalCookedPrep.toFixed(2)} kg`;
+        document.getElementById('badge-yield').textContent = yieldPctStr;
+
+        // 2. PMIX
+        let totalSalesQty = 0;
+        let totalSalesG = 0;
+        PMIX_CONFIG.forEach(p => {
+          const qty = Math.max(0, Number(state.pmix[p.id]) || 0);
+          totalSalesQty += qty;
+          totalSalesG += qty * p.gPerPc;
+        });
+
+        const totalSalesCookedKg = totalSalesG / 1000;
+        const totalSalesRawKg = totalSalesCookedKg / overallYield;
+
+        PMIX_CONFIG.forEach(p => {
+          const qty = Math.max(0, Number(state.pmix[p.id]) || 0);
+          const g = qty * p.gPerPc;
+          const kg = g / 1000;
+          const eqRaw = kg / overallYield;
+          const pct = totalSalesG > 0 ? (g / totalSalesG) * 100 : 0;
+
+          document.getElementById(`pmix-g-${p.id}`).textContent = `${g.toLocaleString()} g`;
+          document.getElementById(`pmix-kg-${p.id}`).textContent = `${kg.toFixed(2)} kg`;
+          document.getElementById(`pmix-raw-${p.id}`).textContent = `${eqRaw.toFixed(2)} kg`;
+          document.getElementById(`pmix-pct-${p.id}`).textContent = `${pct.toFixed(1)}%`;
+          document.getElementById(`pmix-bar-${p.id}`).style.width = `${pct.toFixed(1)}%`;
+        });
+
+        document.getElementById('pmix-total-qty').textContent = totalSalesQty;
+        document.getElementById('pmix-total-g').textContent = `${totalSalesG.toLocaleString()} g`;
+        document.getElementById('pmix-total-kg').textContent = `${totalSalesCookedKg.toFixed(2)} kg`;
+        document.getElementById('pmix-total-raw').textContent = `${totalSalesRawKg.toFixed(2)} kg`;
+        document.getElementById('pmix-total-pct').textContent = totalSalesG > 0 ? '100.0%' : '0.0%';
+
+        // 3. Waste
+        const wasteCookedG = Math.max(0, Number(state.wasteCookedG) || 0);
+        const wasteRawG = Math.max(0, Number(state.wasteRawG) || 0);
+        const wasteCookedKg = wasteCookedG / 1000;
+        const wasteCookedRawEq = wasteCookedKg / overallYield;
+        const wasteRawKg = wasteRawG / 1000;
+        const totalWasteRawEq = wasteRawKg + wasteCookedRawEq;
+
+        document.getElementById('disp-waste-cooked-kg').textContent = `${wasteCookedKg.toFixed(2)} kg`;
+        document.getElementById('disp-waste-cooked-raw').textContent = `${wasteCookedRawEq.toFixed(2)} kg`;
+        document.getElementById('disp-waste-raw-kg').textContent = `${wasteRawKg.toFixed(2)} kg`;
+        document.getElementById('disp-waste-total-raw').textContent = `${totalWasteRawEq.toFixed(2)} kg`;
+
+        // 4. Reconciliation
+        const openRawKg = Math.max(0, Number(state.openRawKg) || 0);
+        const openCookedKg = Math.max(0, Number(state.openCookedKg) || 0);
+        const availRaw = openRawKg + totalRawPrep;
+        const availCooked = openCookedKg + totalCookedPrep;
+        const balRaw = availRaw - totalSalesRawKg - totalWasteRawEq;
+        const balCooked = availCooked - totalSalesCookedKg - wasteCookedKg - (wasteRawKg * overallYield);
+
+        document.getElementById('rec-open-raw').textContent = `${openRawKg.toFixed(2)} kg`;
+        document.getElementById('rec-open-cooked').textContent = `${openCookedKg.toFixed(2)} kg`;
+        document.getElementById('rec-prep-raw').textContent = `${totalRawPrep.toFixed(2)} kg`;
+        document.getElementById('rec-prep-cooked').textContent = `${totalCookedPrep.toFixed(2)} kg`;
+        document.getElementById('rec-avail-raw').textContent = `${availRaw.toFixed(2)} kg`;
+        document.getElementById('rec-avail-cooked').textContent = `${availCooked.toFixed(2)} kg`;
+        document.getElementById('rec-sales-raw').textContent = `${totalSalesRawKg.toFixed(2)} kg`;
+        document.getElementById('rec-sales-cooked').textContent = `${totalSalesCookedKg.toFixed(2)} kg`;
+        document.getElementById('rec-waste-raw').textContent = `${totalWasteRawEq.toFixed(2)} kg`;
+        document.getElementById('rec-waste-cooked').textContent = `${wasteCookedKg.toFixed(2)} kg`;
+        document.getElementById('rec-bal-raw').textContent = `${balRaw.toFixed(2)} kg`;
+        document.getElementById('rec-bal-cooked').textContent = `${balCooked.toFixed(2)} kg`;
+
+        // KPIs
+        document.getElementById('kpi-raw-prep').textContent = totalRawPrep.toFixed(2);
+        document.getElementById('kpi-cooked-prod').textContent = totalCookedPrep.toFixed(2);
+        document.getElementById('kpi-yield-pct').textContent = yieldPctStr;
+        document.getElementById('kpi-cooked-used').textContent = totalSalesCookedKg.toFixed(2);
+        document.getElementById('kpi-sales-items').textContent = totalSalesQty;
+        document.getElementById('kpi-rem-cooked').textContent = balCooked.toFixed(2);
+        document.getElementById('kpi-rem-raw').textContent = balRaw.toFixed(2);
+        document.getElementById('kpi-waste-raw').textContent = totalWasteRawEq.toFixed(2);
+
+        // Color coding for negative balances
+        const remCookedVal = document.getElementById('kpi-rem-cooked-val');
+        const remRawVal = document.getElementById('kpi-rem-raw-val');
+        const recBalRaw = document.getElementById('rec-bal-raw');
+        const recBalCooked = document.getElementById('rec-bal-cooked');
+
+        remCookedVal.className = `kpi-value ${balCooked < 0 ? 'text-rose' : 'text-emerald'}`;
+        remRawVal.className = `kpi-value ${balRaw < 0 ? 'text-rose' : 'text-emerald'}`;
+        recBalRaw.className = `text-right ${balRaw < 0 ? 'text-rose' : 'text-emerald'}`;
+        recBalCooked.className = `text-right ${balCooked < 0 ? 'text-rose' : 'text-emerald'}`;
+      }
+
+      /* Copy WhatsApp Report */
+      document.getElementById('btn-copy').addEventListener('click', () => {
+        const dateStr = document.getElementById('live-date').textContent;
+        const lines = [
+          `*Al-Suwaydi (2505) — Chicken Report*`,
+          `📅 ${dateStr}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `• Raw Prepared: ${document.getElementById('kpi-raw-prep').textContent} kg`,
+          `• Cooked Produced: ${document.getElementById('kpi-cooked-prod').textContent} kg (${document.getElementById('kpi-yield-pct').textContent})`,
+          `• Cooked Used (Sales): ${document.getElementById('kpi-cooked-used').textContent} kg (${document.getElementById('kpi-sales-items').textContent} pcs)`,
+          `• Total Waste (Raw Eq.): ${document.getElementById('kpi-waste-raw').textContent} kg`,
+          `• Remaining Cooked: ${document.getElementById('kpi-rem-cooked').textContent} kg`,
+          `• Remaining Raw: ${document.getElementById('kpi-rem-raw').textContent} kg`,
+          `━━━━━━━━━━━━━━━━━━━━`
+        ].join('\n');
+
+        const ta = document.createElement('textarea');
+        ta.value = lines;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('📋 WhatsApp report copied!');
+        } catch (e) {
+          showToast('⚠️ Copy failed. Use Print instead.');
+        }
+        document.body.removeChild(ta);
+      });
+
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      /* Waste & Stock Inputs */
+      document.getElementById('input-waste-cooked').addEventListener('input', e => {
+        state.wasteCookedG = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState(); calculateAll();
+      });
+      document.getElementById('input-waste-raw').addEventListener('input', e => {
+        state.wasteRawG = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState(); calculateAll();
+      });
+      document.getElementById('input-open-raw').addEventListener('input', e => {
+        state.openRawKg = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState(); calculateAll();
+      });
+      document.getElementById('input-open-cooked').addEventListener('input', e => {
+        state.openCookedKg = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState(); calculateAll();
+      });
+
+      /* Init */
+      const now = new Date();
+      document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+      });
+
+      loadState();
+      renderTables();
+      syncInputsFromState();
+      calculateAll();
+
+      // Check sessionStorage unlock status
+      try {
+        if (sessionStorage.getItem(SESSION_KEY_UNLOCK) === '1') {
+          pinOverlay.classList.add('hidden');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
